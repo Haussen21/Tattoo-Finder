@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tattoo Finder V1.9</title>
+  <title>Tattoo Finder V2.1</title>
   <style>*, ::before, ::after {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -1797,11 +1797,14 @@ function cssFoto(){
     '#tfBolita{position:absolute;top:1px;left:calc(50% - 9px);width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:11px;color:#111;letter-spacing:-3px;padding-left:3px;touch-action:none;cursor:grab}',
     '.tf-foto-escala{display:flex;justify-content:space-between;font-size:8px;color:#888;margin:3px 2px 0;text-align:center;line-height:1.3}',
     '.tf-foto-reintentar{display:none;width:100%;padding:6px;font-size:11px;font-weight:800;background:#333;color:#fff;border:none;border-radius:10px;margin-top:6px}',
-    '.tf-top-thumb-wrap{position:relative;width:48px;height:48px;flex-shrink:0;overflow:hidden;border-radius:8px}',
+    '.tf-top-col{display:flex;flex-direction:column;gap:2px;width:48px;flex-shrink:0}',
+    '.tf-top-thumb-wrap{position:relative;width:48px;height:48px;overflow:hidden;border-radius:8px}',
     '.tf-top-thumb-wrap .tf-top-thumb{width:48px;height:48px}',
-    '.tf-top-scan{display:none;position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#3f5f86,transparent);box-shadow:0 0 6px rgba(63,95,134,.9);pointer-events:none}',
-    '.tf-top-thumb-wrap.tf-scanning .tf-top-scan{display:block;animation:tfScan 1.1s ease-in-out infinite}',
-    '@keyframes tfScan{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(46px);opacity:0}}'
+    '.tf-top-loader{position:relative;width:48px;height:3px;background:#eee;border-radius:999px;overflow:hidden;visibility:hidden}',
+    '.tf-top-row.tf-cargando .tf-top-loader{visibility:visible}',
+    '.tf-top-loader-dot{position:absolute;top:0;left:0;width:14px;height:3px;border-radius:999px;background:#3f5f86;animation:tfCarga .9s ease-in-out infinite alternate}',
+    '@keyframes tfCarga{from{transform:translateX(0)}to{transform:translateX(34px)}}',
+    '.tf-foto-info{color:#3f5f86;font-weight:700}'
   ].join('\n');
   document.head.appendChild(st);
 }
@@ -1942,7 +1945,7 @@ function buildTop(){
   if(topRow) return;
   cssFoto();
   topRow=document.createElement('div'); topRow.className='tf-top-row';
-  topRow.innerHTML='<span class="tf-top-thumb-wrap"><img class="tf-top-thumb" alt="Foto buscada"><span class="tf-top-scan"></span></span><span class="tf-top-status"></span><button type="button" class="tf-top-x">×</button><button type="button" class="tf-top-cam" title="Buscar por foto">📷</button>';
+  topRow.innerHTML='<span class="tf-top-col"><span class="tf-top-thumb-wrap"><img class="tf-top-thumb" alt="Foto buscada"></span><span class="tf-top-loader"><span class="tf-top-loader-dot"></span></span></span><span class="tf-top-status"></span><button type="button" class="tf-top-x">×</button><button type="button" class="tf-top-cam" title="Buscar por foto">📷</button>';
   panel=document.createElement('div'); panel.className='tf-foto-panel'; panel.id='tfFotoPanel';
   panel.innerHTML='<p class="tf-foto-keywords" id="tfKeywords"></p>'
     + '<p class="tf-foto-titulo">¿Qué tan parecida la quieres?<br><span>Desliza y suelta</span></p>'
@@ -2001,7 +2004,7 @@ function scheduleApply(){
   applyTimer=setTimeout(function(){ applyTimer=null; applyFilter(); },60);
 }
 function setStatus(t,done){ if(!statusEl) return; statusEl.textContent=t||''; statusEl.classList.toggle('done',!!done); }
-function setScan(on){ var w=topRow?topRow.querySelector('.tf-top-thumb-wrap'):null; if(w) w.classList.toggle('tf-scanning',!!on); }
+function setCargando(on){ if(topRow) topRow.classList.toggle('tf-cargando',!!on); }
 /* El grid de React solo renderiza 60 tarjetas por pagina: si los similares estan mas
    abajo, el filtro los ocultaria a todos y se veria vacio. Por eso, con foto activa,
    se pulsa solo "Cargar mas modelos" hasta que ya no quede boton y todo quede renderizado. */
@@ -2025,19 +2028,68 @@ async function expandirTodo(){
   applyFilter();
 }
 /* Filtro sobre el MISMO grid: solo oculta tarjetas, no toca el buscador ni re-renderiza nada */
+/* Con foto activa: en cada tarjeta visible del grid se muestra "% · keywords coincidentes"
+   dentro de su info (clave, tamano, medidas se quedan igual), y se ordenan de mayor a menor
+   similitud. Sin foto activa, las tarjetas quedan con su info normal. */
+function quitarInfoFoto(){
+  $all('#root .tf-foto-info').forEach(function(n){ if(n.parentNode) n.parentNode.removeChild(n); });
+}
+function actualizarInfoTarjetas(sim){
+  $all('#root .tattoo-card').forEach(function(card){
+    var h=card.querySelector('h3'); if(!h) return;
+    var clave=h.textContent.trim();
+    var infoBox=card.querySelector('.tattoo-card-info');
+    var viejo=card.querySelector('.tf-foto-info');
+    var it=sim[clave];
+    if(!it || card.style.display==='none'){ if(viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo); return; }
+    var texto=it.pct+'%'+(it.cuales && it.cuales.length?' · '+it.cuales.join(', '):'');
+    if(viejo){ if(viejo.textContent!==texto) viejo.textContent=texto; return; }
+    var p=document.createElement('p');
+    p.className='tf-foto-info';
+    p.textContent=texto;
+    if(infoBox) infoBox.insertBefore(p, h.nextSibling);
+  });
+}
+function ordenarTarjetas(sim){
+  var grupos=[];
+  $all('#root .tattoo-card').forEach(function(card){
+    if(card.style.display==='none') return;
+    var par=card.parentNode; if(!par) return;
+    var g=null;
+    for(var i=0;i<grupos.length;i++){ if(grupos[i].par===par){ g=grupos[i]; break; } }
+    if(!g){ g={par:par,lista:[]}; grupos.push(g); }
+    g.lista.push(card);
+  });
+  grupos.forEach(function(g){
+    var orden=g.lista.slice().sort(function(a,b){
+      var ha=a.querySelector('h3'), hb=b.querySelector('h3');
+      var pa=sim[ha?ha.textContent.trim():'']||{pct:0};
+      var pb=sim[hb?hb.textContent.trim():'']||{pct:0};
+      return pb.pct-pa.pct;
+    });
+    var actual=[];
+    for(var i=0;i<g.par.children.length;i++){ var n=g.par.children[i]; if(n.classList && n.classList.contains('tattoo-card') && n.style.display!=='none') actual.push(n); }
+    var igual=actual.length===orden.length;
+    if(igual){ for(var j=0;j<orden.length;j++){ if(actual[j]!==orden[j]){ igual=false; break; } } }
+    if(!igual) orden.forEach(function(card){ g.par.appendChild(card); });
+  });
+}
 function applyFilter(){
   var cards=$all('#root .tattoo-card');
   if(!S.todos.length){
     cards.forEach(function(c){ c.style.display=''; });
+    quitarInfoFoto();
     return;
   }
   var info=barraAInfo(VALOR_BARRA);
-  var ok={};
-  S.todos.forEach(function(it){ if(it.pct>=info.minPct) ok[it.clave]=true; });
+  var ok={}; var sim={};
+  S.todos.forEach(function(it){ sim[it.clave]=it; if(it.pct>=info.minPct) ok[it.clave]=true; });
   cards.forEach(function(card){
     var h=card.querySelector('h3'); if(!h) return;
     card.style.display=ok[h.textContent.trim()]?'':'none';
   });
+  actualizarInfoTarjetas(sim);
+  ordenarTarjetas(sim);
   /* Si aun queda "Cargar mas", hay similares sin renderizar: expandir y volver a filtrar */
   if(botonCargarMas() && !EXPANDIENDO) expandirTodo();
   var nFiltrados=0; for(var k in ok) nFiltrados++;
@@ -2048,9 +2100,10 @@ function clearPhoto(){
   if(S.url){try{URL.revokeObjectURL(S.url);}catch(_){}}
   S.url=null; S.keywords=[]; S.color=''; S.todos=[]; PENDIENTE=null;
   VALOR_BARRA=9;
-  setScan(false);
+  setCargando(false);
   /* NO se toca el buscador: solo se destapan todas las tarjetas y se esconde el panel */
   $all('#root .tattoo-card').forEach(function(c){ c.style.display=''; });
+  quitarInfoFoto();
   if(thumbImg){thumbImg.style.display='none'; thumbImg.src='';}
   if(statusEl) statusEl.textContent='';
   if(xBtn) xBtn.style.display='none';
@@ -2085,7 +2138,7 @@ async function analizarConReintento(dataURL,intento){
     return;
   }
   setStatus(intento>1?'Se cortó la conexión, reintentando... '+intento+'/3':'Analizando foto...', false);
-  setScan(true);
+  setCargando(true);
   PENDIENTE=dataURL;
   S.comparing=true;
   var base64=dataURL.split(',')[1]||'';
@@ -2101,7 +2154,7 @@ async function analizarConReintento(dataURL,intento){
     S.color=String(res.color||'').trim().toLowerCase();
     setStatus('Calculando todas las similitudes...', false);
     var items=await getCatalog();
-    if(!items.length){ setScan(false); setStatus('No pude leer el catálogo', false); S.comparing=false; return; }
+    if(!items.length){ setCargando(false); setStatus('No pude leer el catálogo', false); S.comparing=false; return; }
     S.todos=compararTodos(S.keywords,S.color,items);
     S.comparing=false;
     var textoKw=S.keywords.join(', ');
@@ -2109,7 +2162,7 @@ async function analizarConReintento(dataURL,intento){
     document.getElementById('tfKeywords').textContent=textoKw;
     panel.style.display='block';
     VALOR_BARRA=9;
-    setScan(false);
+    setCargando(false);
     setTimeout(function(){ actualizarBurbuja(); applyFilter(); },50);
     setStatus('Listo. Mueve la barra:', true);
   }catch(err){
@@ -2118,7 +2171,7 @@ async function analizarConReintento(dataURL,intento){
       setStatus('Se cortó la conexión, reintentando... '+(intento+1)+'/3', false);
       setTimeout(function(){ analizarConReintento(dataURL,intento+1); },1500);
     }else{
-      setScan(false);
+      setCargando(false);
       setStatus('Error: '+String((err&&err.message)?err.message:err)+'. Dale a Reintentar.', false);
       document.getElementById('tfReintentar').style.display='block';
     }
@@ -2131,7 +2184,7 @@ function onPick(file){
   if(S.url){try{URL.revokeObjectURL(S.url);}catch(_){}}
   S.url=url;
   thumbImg.src=url; thumbImg.style.display='block';
-  setScan(true);
+  setCargando(true);
   xBtn.style.display='grid';
   setStatus('Comprimiendo foto...', false);
   comprimirFoto(file,function(dataURL){
