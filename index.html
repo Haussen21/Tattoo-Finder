@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tattoo Finder V2.22</title>
+  <title>Tattoo Finder V2.43</title>
   <style>*, ::before, ::after {
   --tw-border-spacing-x: 0;
   --tw-border-spacing-y: 0;
@@ -2049,6 +2049,7 @@ function etiquetarFiltros(){
   }
   var cont=document.querySelector('#root .filters-count');
   if(cont && cont.id!=='tf-contador') cont.id='tf-contador';
+  if(cont && cont.parentElement && cont.parentElement.id==='tf-filtros-row'){ cont.classList.add('tf-contador-fuera'); cont.parentElement.parentNode.insertBefore(cont, cont.parentElement.nextSibling); }
 }
 /* Header que colapsa al bajar y reaparece al subir o al volver arriba. */
 function instalarColapsoHeader(){
@@ -2089,9 +2090,11 @@ function cssFiltrosBoton(){
     '#tf-filtros-fab.tf-con-filtros .tf-fab-badge{display:grid}',
     'body.tf-tecleando #tf-filtros-fab{display:none}',
     /* Hoja de filtros: la misma fila, en columna, flotando sobre el grid. */
-    'body.tf-filtros-abiertos #tf-filtros-row{display:flex;flex-direction:column;align-items:stretch;gap:10px;position:fixed;left:10px;right:10px;bottom:calc(var(--tf-kb, 0px) + 70px);z-index:45;background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:14px;max-height:55vh;overflow:auto;margin:0}',
+    'body.tf-filtros-abiertos #tf-filtros-row{display:grid;grid-template-columns:1fr 118px;align-items:start;gap:10px;position:fixed;left:10px;right:10px;bottom:calc(var(--tf-kb, 0px) + 70px);z-index:45;background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:14px;max-height:55vh;overflow:auto;margin:0}',
     'body.tf-filtros-abiertos #tf-filtros-row .filters-label{font-size:14px;color:#18181b;margin-bottom:2px}',
     'body.tf-filtros-abiertos #tf-filtros-row .filter-field{width:100%;justify-content:space-between}',
+    'body.tf-filtros-abiertos #tf-filtros-row .tf-vista-hoja{grid-column:2;grid-row:1/span 4}',
+    'body.tf-filtros-abiertos #tf-filtros-row .tf-vista-btns{flex-direction:column}',
     'body.tf-filtros-abiertos #tf-filtros-row .filter-field select{flex:1}',
     /* Foto compacta: menos alto en la fila de arriba y en el panel. */
     '.tf-top-row{padding:4px 8px}',
@@ -2158,15 +2161,17 @@ function cssFotoUnaFila(){
     '.tf-foto-burbuja-wrap{display:none !important}',
     '.tf-foto-medio #tfPista{width:100%}',
     '.tf-top-row{position:relative}',
-    '.tf-foto-sim-text{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);background:rgba(24,24,27,.85);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s ease;z-index:5}',
-    'body.tf-foto-activa.tf-foto-arrastrando .tf-foto-sim-text{opacity:1;visibility:visible}',
+    '.tf-foto-sim-text{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);background:transparent;color:#52525b;font-size:10px;font-weight:400;padding:0;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;z-index:5}',
+    'body.tf-foto-activa .tf-foto-sim-text{opacity:1;visibility:visible}',
     /* Ya no hay boton para ocultar la barra: es una sola fila. */
     '.tf-top-min{display:none !important}',
     /* Sin foto: la fila es una pildora centrada "Buscar por foto", no un icono suelto. */
     'body:not(.tf-foto-activa) .tf-top-row{justify-content:center}',
     'body:not(.tf-foto-activa) .tf-top-cam-wrap{flex-direction:row;align-items:center;gap:8px;background:#f4f4f5;border:1px solid #e4e4e7;border-radius:999px;padding:8px 16px}',
     'body:not(.tf-foto-activa) .tf-top-cam{border:0;background:transparent;padding:0;width:auto;height:auto}',
-    'body:not(.tf-foto-activa) .tf-top-cam-label{display:block;font-size:13px;font-weight:700;color:#18181b}'
+    'body:not(.tf-foto-activa) .tf-top-cam-label{display:block;font-size:13px;font-weight:700;color:#18181b}',
+    'body:not(.tf-foto-activa) .tf-top-row{display:none !important}',
+    '#tf-contador.tf-contador-fuera{display:block;text-align:center;font-size:11px;font-weight:400;margin:4px 12px 0;color:#52525b}'
   ].join('\n');
   document.head.appendChild(st);
 }
@@ -2411,12 +2416,13 @@ function instalarPellizco(){
     if(PELLIZCO.hacia>=0){ if(PELLIZCO.hacia===1) confirmarSegmento(); else cancelarSegmento(); }
     PELLIZCO.token++;
     PELLIZCO.token++; /* Un pellizco nuevo cancela el acomodo anterior. */
-    PELLIZCO.activo=true;
+    PELLIZCO.activo=true; PELLIZCO.pasoHecho=false;
     PELLIZCO.d0=distanciaPellizco(e.touches[0], e.touches[1]);
     PELLIZCO.dir=0; PELLIZCO.t=0; PELLIZCO.primero=null; PELLIZCO.ultimo=null;
   }, {capture:true, passive:false});
   document.addEventListener('touchmove', function(e){
     if(!PELLIZCO.activo || e.touches.length!==2) return;
+    if(PELLIZCO.pasoHecho){ e.preventDefault(); return; }
     /* Sin esto el navegador hace su zoom de pellizco y el grid no se mueve */
     e.preventDefault();
     var d=distanciaPellizco(e.touches[0], e.touches[1]);
@@ -2437,11 +2443,8 @@ function instalarPellizco(){
     if(t>=1){
       /* Paso completo: confirmar y encadenar al siguiente desde la
          distancia actual, sin soltar los dedos. */
-      var dir=PELLIZCO.dir;
       confirmarSegmento();
-      PELLIZCO.d0=d;
-      iniciarSegmento(dir);
-      PELLIZCO.d0=d;
+      PELLIZCO.pasoHecho=true; PELLIZCO.dir=0; PELLIZCO.t=0;
       return;
     }
     if(t<=0){ cancelarSegmento(); PELLIZCO.d0=d; return; }
@@ -2450,7 +2453,7 @@ function instalarPellizco(){
   }, {capture:true, passive:false});
   function finPellizco(e){
     if(!PELLIZCO.activo || (e.touches && e.touches.length>=2)) return;
-    PELLIZCO.activo=false;
+    PELLIZCO.activo=false; PELLIZCO.pasoHecho=false;
     if(!PELLIZCO.dir) return;
     /* Al soltar, acomodar al paso mas cercano con una animacion corta que
        arranca exactamente donde quedaron los dedos. */
@@ -2579,6 +2582,9 @@ function cssFav(){
     '.tf-fav-btn{height:32px;padding:0 14px;border-radius:999px;border:1px solid #e4e4e7;background:#fff;font-size:12px;font-weight:700;color:#111;cursor:pointer}',
     '.tf-fav-btn.on{background:#111;color:#fff;border-color:#111}',
     '.tf-fav-hint{font-size:11px;color:#888}',
+    '.tf-fav-cam-wrap{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0}',
+    '.tf-fav-cam{width:28px;height:28px;border:0;background:transparent;padding:0;cursor:pointer;display:grid;place-items:center}',
+    '.tf-fav-cam-label{font-size:11px;font-weight:400;color:#52525b;white-space:nowrap}',
     '.tf-fav-detalle{position:absolute;left:10px;bottom:10px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);border:1px solid #e4e4e7;box-shadow:0 2px 8px rgba(0,0,0,.25);display:grid;place-items:center;font-size:19px;line-height:1;color:#a1a1aa;cursor:pointer;z-index:5;padding:0;-webkit-tap-highlight-color:transparent}',
     '.tf-fav-detalle.on{color:#e11d48}',
     '.tf-fav-detalle:active{transform:scale(.92)}',
@@ -2806,6 +2812,7 @@ function actualizarBurbuja(){
   if(pista){
     var ancho=pista.offsetWidth||300;
     var bol=document.getElementById('tfBolita'); if(bol) bol.style.left=(pos*(ancho-18))+'px';
+    var _sim=document.querySelector('.tf-foto-sim-text'); if(_sim){ var _p2=document.getElementById('tfPista'); var _tr=topRow?topRow.getBoundingClientRect():null; var _pr=_p2?_p2.getBoundingClientRect():null; if(_tr&&_pr){ _sim.style.left=(_pr.left-_tr.left+pos*(_pr.width-18)+9)+'px'; } }
     var rel=document.getElementById('tfRelleno'); if(rel) rel.style.width=(pos*100)+'%';
   }
 }
@@ -2837,12 +2844,17 @@ function buildTop(){
   favBtn.addEventListener('click', function(){ FAV_SOLO=!FAV_SOLO; actualizarBarraFav(); applyFilter(false); });
   favHint=document.createElement('span'); favHint.className='tf-fav-hint';
   favBar.appendChild(favBtn); favBar.appendChild(favHint);
+  var favCamWrap=document.createElement('span'); favCamWrap.className='tf-fav-cam-wrap';
+  favCamWrap.innerHTML='<button type="button" class="tf-fav-cam" title="Buscar por foto" aria-label="Buscar por foto"><svg viewBox="0 0 48 48" width="22" height="22"><defs><clipPath id="tfCamClipFav"><rect x="3" y="7" width="42" height="32" rx="7"/></clipPath></defs><rect x="3" y="7" width="42" height="32" rx="7" fill="#3f5f86"/><g clip-path="url(#tfCamClipFav)"><circle cx="16" cy="18" r="3" fill="#ffffff"/><path d="M3 36 L14 23 L22 31 L28 24 L45 37 L45 39 L3 39 Z" fill="#a9c3d9"/></g><circle cx="33" cy="30" r="9" fill="#ffffff" stroke="#3f5f86" stroke-width="2.2"/><line x1="39.5" y1="36.5" x2="45" y2="42" stroke="#3f5f86" stroke-width="3" stroke-linecap="round"/></svg></button><span class="tf-fav-cam-label">Buscar por foto</span>';
+  favBar.appendChild(favCamWrap);
   document.body.appendChild(favBar);
+  if(topRow&&favBar) favBar.parentNode.insertBefore(topRow, favBar.nextSibling);
   actualizarBarraFav();
   thumbImg=topRow.querySelector('.tf-top-thumb'); statusEl=topRow.querySelector('.tf-top-status'); xBtn=topRow.querySelector('.tf-top-x');
   fileInput=document.createElement('input'); fileInput.type='file'; fileInput.accept='image/*'; fileInput.style.display='none';
   fileInput.addEventListener('change',function(){ if(fileInput.files&&fileInput.files[0]) onPick(fileInput.files[0]); fileInput.value=''; });
   document.body.appendChild(fileInput);
+  var _favCam=favBar.querySelector('.tf-fav-cam'); if(_favCam) _favCam.addEventListener('click', function(){ fileInput.click(); });
   /* Palomita de confirmar arriba del teclado: aparece mientras escribes en el
      buscador. Al tocarla se cierra el teclado; la busqueda ya filtro en vivo. */
   var listoBtn=document.createElement('button');
