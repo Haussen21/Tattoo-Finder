@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes,viewport-fit=cover">
-<title>Probar Tattoo - Foto + Camara V1.2</title>
+<title>Probar Tattoo - Foto + Camara V1.3</title>
 <style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{font-family:system-ui,sans-serif;background:#111;color:#fff;display:flex;flex-direction:column;height:100dvh;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 header{padding:4px 10px 1px;text-align:center}h1{font-size:13px;margin:0}#status{font-size:10px;color:#facc15;min-height:14px;margin:3px 0 0;line-height:1.3}
 #stage{position:relative;margin:4px 8px;border-radius:12px;overflow:hidden;background:#ddd;flex:1;min-height:0;touch-action:none}
@@ -10,16 +10,15 @@ header{padding:4px 10px 1px;text-align:center}h1{font-size:13px;margin:0}#status
 #tattoo{position:absolute;left:50%;top:50%;width:130px;opacity:1;z-index:10;pointer-events:auto;touch-action:none;mix-blend-mode:multiply}
 #tattoo img{width:100%;display:block}
 .bar{display:flex;gap:4px;padding:4px 8px;flex-wrap:wrap}button{border:0;border-radius:999px;padding:8px 4px;font-size:10px;font-weight:800;cursor:pointer;flex:1 1 30%;white-space:nowrap;text-align:center;min-width:0}
-#btnFoto{background:#fff;color:#111;display:flex;align-items:center;justify-content:center}#btnCam{background:#3b82f6;color:#fff}#btnGuardar{background:#22c55e;color:#fff}#btnQuitar{background:#333;color:#fff;border:1px solid #555}
-.panel{padding:0 8px 6px}.tats{display:flex;gap:6px;justify-content:center}.tat{width:44px;height:56px;border-radius:8px;background:#fff;border:3px solid transparent;padding:1px;position:relative;cursor:pointer}.tat.on{border-color:#22c55e}.tat img{width:100%;height:100%;object-fit:contain}.tat span{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:8px;font-weight:800;color:#111;background:rgba(255,255,255,.9)}
-.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;margin-top:4px}.row{font-size:10px;display:flex;align-items:center;gap:6px;font-size:11px}.row label{width:56px;color:#ccc;flex:none}.row input{flex:1;min-width:0}.row span{width:42px;text-align:right}
+.panel{padding:0 8px 6px;width:100%;overflow:hidden}.tats{display:flex;gap:6px;justify-content:center}.tat{width:44px;height:56px;border-radius:8px;background:#fff;border:3px solid transparent;padding:1px;position:relative;cursor:pointer}.tat.on{border-color:#22c55e}.tat img{width:100%;height:100%;object-fit:contain}.tat span{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:8px;font-weight:800;color:#111;background:rgba(255,255,255,.9)}
+.ctrl{display:flex;flex-direction:column;gap:4px;margin-top:4px;width:100%;overflow:hidden}.row{font-size:10px;display:flex;align-items:center;gap:6px;font-size:11px}.row label{width:48px;color:#ccc;flex:none}.row input{flex:1;min-width:0}.row span{width:34px;text-align:right}
 #calib{background:#1c1c1c;border-radius:10px;padding:10px;margin-top:8px}#calib.oculto{display:none}#calib p{font-size:11px;color:#ccc;margin:0 0 6px;line-height:1.4}#barraCalib{height:10px;background:#fff;border:1px solid #000;border-radius:4px;margin:6px 0;max-width:100%}
 #btnRecalib{display:none;font-size:11px;background:none;border:0;color:#888;text-decoration:underline;padding:4px}#btnRecalib.mostrar{display:inline-block}
 </style></head>
 <body>
-<header><h1>Probar en mi brazo — <span id="elegido">BF-20</span> <span style="font-size:10px;color:#888;font-weight:400">V1.2</span></h1><p id="status">Listo.</p></header>
+<header><h1>Probar en mi brazo — <span id="elegido">BF-20</span> <span style="font-size:10px;color:#888;font-weight:400">V1.3</span></h1><p id="status">Listo.</p></header>
 <div id="stage"><img id="fotoBrazo" alt=""><video id="video" autoplay playsinline muted></video><div id="sinFoto">📷<br><b>Aquí va tu brazo</b><br>Toca Foto de brazo o Cámara en vivo abajo.<br>El tattoo ya está aquí, siempre visible.</div><div id="tattoo"><img id="tattooImg" alt=""></div></div>
-<div class="bar"><button id="btnFoto" type="button">📷 Foto de brazo</button><input id="inputBrazo" type="file" accept="image/*" style="display:none"><button id="btnCam" type="button">🎥 Cámara en vivo</button><button id="btnGuardar" type="button">💾 Guardar foto</button><button id="btnQuitar" type="button">↩️ Quitar fondo</button></div>
+<div class="bar"><button id="btnFoto" type="button">📷 Foto de brazo</button><input id="inputBrazo" type="file" accept="image/*" style="display:none"><button id="btnCam" type="button">🎥 Cámara en vivo</button><button id="btnGuardar" type="button">💾 Guardar foto</button></div>
 <div class="panel"><div class="tats" id="tats"></div>
 <div class="ctrl"><div class="row"><label>Tamaño</label><input id="rTam" type="range" min="30" max="500" value="130"><span id="vTam">— cm</span></div><div class="row"><label>Rotación</label><input id="rRot" type="range" min="-180" max="180" value="0"><span id="vRot">0°</span></div><div class="row"><label>Opacidad</label><input id="rOp" type="range" min="40" max="100" value="100"><span id="vOp">100%</span></div><div class="row"><label>Fundido</label><input id="rBlur" type="range" min="0" max="12" value="0"><span id="vBlur">0</span></div></div>
 <button id="btnTamReal" style="background:#f59e0b;color:#111;border:0;border-radius:999px;padding:10px 12px;font-size:12px;font-weight:800;width:100%;margin-top:8px">📏 Poner tamaño real (6.0 cm)</button>
@@ -44,6 +43,14 @@ document.getElementById('rOp').addEventListener('input', function(e){ op=+e.targ
 document.getElementById('rBlur').addEventListener('input', function(e){ blur=+e.target.value; apply(); });
 var rCal=document.getElementById('rCalib'); rCal.value=pxPorCm*10;
 rCal.addEventListener('input', function(e){ pxPorCm=+e.target.value/10; localStorage.setItem('tattoo_pxPorCm', String(pxPorCm)); apply(); });
+
+// Pinch con 2 dedos en la cámara para cambiar TAMAÑO del tattoo, sin parpadeo
+var pinchDist=null, pinchW0=0;
+var stageEl=document.getElementById('stage');
+stageEl.addEventListener('touchstart', function(e){ if(e.touches.length===2){ var dx=e.touches[0].clientX-e.touches[1].clientX, dy=e.touches[0].clientY-e.touches[1].clientY; pinchDist=Math.sqrt(dx*dx+dy*dy); pinchW0=w; } }, {passive:true});
+stageEl.addEventListener('touchmove', function(e){ if(e.touches.length===2 && pinchDist){ var dx=e.touches[0].clientX-e.touches[1].clientX, dy=e.touches[0].clientY-e.touches[1].clientY; var d=Math.sqrt(dx*dx+dy*dy); var nw=Math.round(pinchW0*(d/pinchDist)); nw=Math.max(30, Math.min(500, nw)); if(nw!==w){ w=nw; document.getElementById('rTam').value=w; apply(); } } }, {passive:true});
+stageEl.addEventListener('touchend', function(){ pinchDist=null; }, {passive:true});
+
 document.getElementById('btnGuardarCalib').addEventListener('click', function(){ localStorage.setItem('tattoo_pxPorCm', String(pxPorCm)); localStorage.setItem('tattoo_calibrado','1'); yaCalibrado=true; document.getElementById('calib').classList.add('oculto'); document.getElementById('btnRecalib').classList.add('mostrar'); setStatus('Calibración guardada. Ya no te vuelve a salir.'); });
 document.getElementById('btnRecalib').addEventListener('click', function(){ document.getElementById('calib').classList.remove('oculto'); document.getElementById('btnRecalib').classList.remove('mostrar'); });
 document.getElementById('btnTamReal').addEventListener('click', function(){ w=Math.round(6*pxPorCm); document.getElementById('rTam').value=w; apply(); setStatus('Tamaño real: 6.0 cm de ancho.'); });
@@ -64,7 +71,6 @@ document.getElementById('btnCam').addEventListener('click', function(){
     return video.play();
   }).then(function(){ setStatus('Cámara en vivo lista. Mueve el celular, el tattoo está ENCIMA.'); }).catch(function(err){ setStatus('Cámara bloqueada: '+(err && err.message ? err.message : err)+'. Si lo abres desde Documents, Apple la bloquea. Usa Foto de brazo o ábrelo por https.'); });
 });
-document.getElementById('btnQuitar').addEventListener('click', function(){ pararCamara(); fotoBrazo.src=''; fotoBrazo.style.display='none'; sinFoto.style.display='flex'; modo='ninguno'; document.getElementById('btnCam').textContent='🎥 Cámara en vivo'; setStatus('Sin fondo.'); });
 document.getElementById('btnGuardar').addEventListener('click', function(){
   if(modo==='ninguno'){ setStatus('Primero pon Foto o Cámara.'); return; }
   var stage=document.getElementById('stage').getBoundingClientRect();
