@@ -2084,8 +2084,8 @@ function cssProbar(){
     '.tf-ar-stage{position:relative;margin:4px 8px;border-radius:12px;overflow:hidden;background:#ddd;flex:1;min-height:0;touch-action:none}',
     '.tf-ar-foto,.tf-ar-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:1}',
     '.tf-ar-sin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;color:#555;background:#e8e8e8;z-index:1;font-size:12px;line-height:1.6}',
-    '.tf-ar-tattoo{position:absolute;left:50%;top:50%;width:130px;z-index:10;pointer-events:auto;touch-action:none;mix-blend-mode:multiply;overflow:hidden}',
-    '.tf-ar-tattoo img{width:100%;height:112%;object-fit:cover;object-position:top;display:block}',
+    '.tf-ar-tattoo{position:absolute;left:50%;top:50%;width:130px;z-index:10;pointer-events:auto;touch-action:none;mix-blend-mode:multiply}',
+    '.tf-ar-tattoo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}',
     '.tf-ar-bar{display:flex;gap:8px;padding:8px;justify-content:center}',
     '.tf-ar-bar button{flex:1;height:40px;border-radius:999px;border:0;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:#111}',
     '.tf-ar-bar button.tf-ar-cam{background:#333;color:#fff}',
@@ -2126,7 +2126,8 @@ function abrirProbarTatuaje(m){
   var h3=m.querySelector('.tattoo-detail-info h3');
   var clave=h3?h3.textContent.trim():'';
   var anchoReal=0, altoReal=0;
-  try{ var txtInfo=(m.querySelector('.tattoo-detail-info')||m).textContent||''; var mm=txtInfo.match(/(\d+(?:[.,]\d+)?)\s*[\u00d7xX]\s*(\d+(?:[.,]\d+)?)\s*cm/); if(mm){ anchoReal=parseFloat(mm[1].replace(',','.')); altoReal=parseFloat(mm[2].replace(',','.')); } }catch(_){}
+  try{ var txtInfo=(m.querySelector('.tattoo-detail-info')||m).textContent||''; var mmInfo=txtInfo.match(/(\d+(?:[.,]\d+)?)\s*[\u00d7xX]\s*(\d+(?:[.,]\d+)?)\s*cm/); if(mmInfo){ anchoReal=parseFloat(mmInfo[1].replace(',','.')); altoReal=parseFloat(mmInfo[2].replace(',','.')); } }catch(_){}
+  var corteClave=1;
   if(!fotoUrl) return;
   cssProbar();
   if(document.querySelector('.tf-ar-overlay')) return;
@@ -2140,6 +2141,8 @@ function abrirProbarTatuaje(m){
   var stage=ov.querySelector('.tf-ar-stage'), foto=ov.querySelector('.tf-ar-foto'), video=ov.querySelector('.tf-ar-video'), sin=ov.querySelector('.tf-ar-sin');
   var tat=ov.querySelector('.tf-ar-tattoo'), tatImg=ov.querySelector('.tf-ar-tattoo img');
   tatImg.crossOrigin='anonymous'; tatImg.src=fotoUrl;
+  function detectarCorteClave(){ try{ var iw=tatImg.naturalWidth||0, ih=tatImg.naturalHeight||0; if(!iw||!ih) return; var cw=200, ch=Math.max(1, Math.round(cw*ih/iw)); var c=document.createElement('canvas'); c.width=cw; c.height=ch; var cx=c.getContext('2d'); cx.drawImage(tatImg,0,0,cw,ch); var d=cx.getImageData(0,0,cw,ch).data; function oscurosEnFila(y){ var n=0; for(var x=0;x<cw;x+=2){ var o=(y*cw+x)*4; if(d[o]<200||d[o+1]<200||d[o+2]<200) n++; } return n; } var y=ch-1; while(y>=0 && oscurosEnFila(y)===0) y--; if(y<0) return; var finClave=y; var sep=-1; for(var k=finClave;k>=Math.max(0, ch-Math.round(ch*0.25));k--){ if(oscurosEnFila(k)===0 && k>0 && oscurosEnFila(k-1)===0){ sep=k; break; } } if(sep<0) return; if(sep/ch>0.98) return; corteClave=sep/ch; tatImg.style.height=(100/corteClave)+'%'; }catch(_){ corteClave=1; } }
+  tatImg.addEventListener('load', detectarCorteClave);
   var st={w:130, rot:0, op:1, blur:0, modo:'ninguno', stream:null};
   function apply(){
     tat.style.width=st.w+'px'; tat.style.transform='translate(-50%,-50%) rotate('+st.rot+'deg)'; tat.style.opacity=st.op;
@@ -2153,7 +2156,7 @@ function abrirProbarTatuaje(m){
   }
   apply();
   var PX_POR_CM=38;
-  if(anchoReal>0){ var tamInput=ov.querySelector('.tf-ar-tam'); tamInput.min='1'; tamInput.max=String(anchoReal); tamInput.step='0.5'; tamInput.value=String(anchoReal); st.w=anchoReal*PX_POR_CM; st.wCm=anchoReal; ov.querySelector('.tf-ar-vtam').textContent=String(anchoReal).replace('.',',')+' cm'; apply(); }
+  if(anchoReal>0){ var tamIn=ov.querySelector('.tf-ar-tam'); tamIn.min='1'; tamIn.max=String(anchoReal); tamIn.step='0.5'; tamIn.value=String(anchoReal); st.w=anchoReal*PX_POR_CM; st.wCm=anchoReal; ov.querySelector('.tf-ar-vtam').textContent=String(anchoReal).replace('.',',')+' cm'; apply(); }
   ov.querySelector('.tf-ar-tam').addEventListener('input', function(e){ if(anchoReal>0){ st.wCm=+e.target.value; st.w=st.wCm*PX_POR_CM; ov.querySelector('.tf-ar-vtam').textContent=String(st.wCm).replace('.',',')+' cm'; } else { st.w=+e.target.value; } apply(); });
   ov.querySelector('.tf-ar-rot').addEventListener('input', function(e){ st.rot=+e.target.value; apply(); });
   ov.querySelector('.tf-ar-op').addEventListener('input', function(e){ st.op=+e.target.value/100; apply(); });
@@ -2202,7 +2205,7 @@ function abrirProbarTatuaje(m){
     var off=document.createElement('canvas'); off.width=Math.max(1, Math.round(tw)); off.height=Math.max(1, Math.round(th));
     var octx=off.getContext('2d');
     try{ octx.filter='contrast('+(100-st.blur*1.2)+'%) brightness('+(100+st.blur*0.4)+'%) blur('+(st.blur*0.4)+'px)'; }catch(_){}
-    try{ octx.drawImage(tImg, 0, 0, tImg.naturalWidth||tw, (tImg.naturalHeight||th)*0.88, 0, 0, tw, th); }catch(_){ octx.drawImage(tImg, 0, 0, tw, th); }
+    try{ octx.drawImage(tImg, 0, 0, tImg.naturalWidth||tw, (tImg.naturalHeight||th)*corteClave, 0, 0, tw, th); }catch(_){ octx.drawImage(tImg, 0, 0, tw, th); }
     try{ octx.filter='none'; }catch(_){}
     if(st.blur>0){
       var ff=Math.min(55, st.blur*5);
@@ -2220,9 +2223,9 @@ function abrirProbarTatuaje(m){
     function drawTat(){
       try{ var fc=document.createElement('canvas'); fc.width=cw; fc.height=ch; fc.getContext('2d').drawImage(c,0,0); fondoCanvas=fc; }catch(_){}
       var cxPct=parseFloat(tat.style.left||'50')/100, cyPct=parseFloat(tat.style.top||'50')/100;
-      var tw=st.w*SCALE, th=tw*(tatImg.naturalHeight/tatImg.naturalWidth||1)*0.88;
+      var tw=st.w*SCALE, th=tw*(tatImg.naturalHeight/tatImg.naturalWidth||1)*corteClave;
       var tx=cxPct*sr.width*SCALE - tw/2, ty=cyPct*sr.height*SCALE - th/2;
-      var tImg=new Image(); tImg.crossOrigin='anonymous'; tImg.onerror=function(){ try{ var c2=document.createElement('canvas'); }catch(_){} }; tImg.onload=function(){
+      var tImg=new Image(); tImg.crossOrigin='anonymous'; tImg.onload=function(){
         dibujarConFundido(ctx, tImg, tx, ty, tw, th);
         abrirPreview(c, sr, SCALE, tx, ty, tw, th);
       }; tImg.src=fotoUrl;
@@ -2243,7 +2246,7 @@ function abrirProbarTatuaje(m){
     function redibujar(){
       var c=document.createElement('canvas'); c.width=cOrig.width; c.height=cOrig.height; var ctx=c.getContext('2d');
       if(fondoCanvas) ctx.drawImage(fondoCanvas, 0, 0, c.width, c.height);
-      var tImg=new Image(); tImg.crossOrigin='anonymous'; tImg.onerror=function(){ try{ var c2=document.createElement('canvas'); }catch(_){} }; tImg.onload=function(){ dibujarConFundido(ctx, tImg, tx, ty, tw, th); pImg.src=c.toDataURL('image/jpeg',0.92); }; tImg.src=fotoUrl;
+      var tImg=new Image(); tImg.crossOrigin='anonymous'; tImg.onload=function(){ dibujarConFundido(ctx, tImg, tx, ty, tw, th); pImg.src=c.toDataURL('image/jpeg',0.92); }; tImg.src=fotoUrl;
     }
     pv.querySelector('.tf-ar-pblur').addEventListener('input', function(e){ st.blur=+e.target.value; pv.querySelector('.tf-ar-pvblur').textContent=st.blur; ov.querySelector('.tf-ar-blur').value=st.blur; ov.querySelector('.tf-ar-vblur').textContent=st.blur; apply(); redibujar(); });
     pv.querySelector('.tf-ar-pop').addEventListener('input', function(e){ st.op=+e.target.value/100; pv.querySelector('.tf-ar-pvop').textContent=e.target.value+'%'; ov.querySelector('.tf-ar-op').value=e.target.value; ov.querySelector('.tf-ar-vop').textContent=e.target.value+'%'; apply(); redibujar(); });
