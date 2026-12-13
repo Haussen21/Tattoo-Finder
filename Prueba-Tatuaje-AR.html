@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes,viewport-fit=cover">
-<title>Probar Tattoo V1.9 ID AR-V19-9919</title>
+<title>Probar Tattoo V2.0</title>
 <style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{font-family:system-ui,sans-serif;background:#111;color:#fff;display:flex;flex-direction:column;height:100dvh;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 header{padding:8px 10px 6px;text-align:center;flex:none;overflow:visible;background:#111}h1{font-size:15px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;margin:0}#status{font-size:10px;color:#facc15;min-height:14px;margin:3px 0 0;line-height:1.3}
 #stage{position:relative;margin:4px 8px;border-radius:12px;overflow:hidden;background:#ddd;flex:1;min-height:0;touch-action:none}
@@ -16,7 +16,7 @@ header{padding:8px 10px 6px;text-align:center;flex:none;overflow:visible;backgro
 #btnRecalib{display:none;font-size:11px;background:none;border:0;color:#888;text-decoration:underline;padding:4px}#btnRecalib.mostrar{display:inline-block}
 </style></head>
 <body>
-<header><div style="font-size:15px;font-weight:800;line-height:1.2">Probar en mi brazo — <span id="elegido">BF-20</span></div><div style="font-size:11px;color:#22c55e;font-weight:700;margin-top:2px">Versión V1.9 • ID AR-V19-9919</div><p id="status" style="margin:3px 0 0">Listo.</p></header>
+<header><div style="font-size:15px;font-weight:800;line-height:1.2">Probar en mi brazo — <span id="elegido">BF-20</span></div><div style="font-size:11px;color:#22c55e;font-weight:700;margin-top:2px">Versión V2.0</div><p id="status" style="margin:3px 0 0">Listo.</p></header>
 <div id="stage"><img id="fotoBrazo" alt=""><video id="video" autoplay playsinline muted></video><div id="sinFoto">📷<br><b>Aquí va tu brazo</b><br>Toca Foto de brazo o Cámara en vivo abajo.<br>El tattoo ya está aquí, siempre visible.</div><div id="tattoo"><img id="tattooImg" alt=""></div></div>
 <div class="bar"><button id="btnFoto" type="button">📷 Foto de brazo</button><input id="inputBrazo" type="file" accept="image/*" style="display:none"><button id="btnCam" type="button">🎥 Cámara en vivo</button><button id="btnGuardar" type="button">📸 Tomar foto</button></div>
 <div class="panel"><div class="tats" id="tats"></div>
@@ -75,6 +75,29 @@ document.getElementById('btnCam').addEventListener('click', function(){
     return video.play();
   }).then(function(){ setStatus('Cámara en vivo lista. Mueve el celular, el tattoo está ENCIMA.'); }).catch(function(err){ setStatus('Cámara bloqueada: '+(err && err.message ? err.message : err)+'. Si lo abres desde Documents, Apple la bloquea. Usa Foto de brazo o ábrelo por https.'); });
 });
+
+// Fundido en piel igual que en pantalla: máscara radial + contraste/brillo + blur, no solo blur
+function dibujarTattooConFundido(ctx, tImg, tx, ty, tw, th){
+  var off=document.createElement('canvas'); off.width=Math.max(1, Math.round(tw)); off.height=Math.max(1, Math.round(th));
+  var octx=off.getContext('2d');
+  // 1) Dibujar tattoo con contraste/brillo según fundido
+  var c1=100-blur*1.2, b1=100+blur*0.4;
+  try{ octx.filter='contrast('+c1+'%) brightness('+b1+'%) blur('+(blur*0.4)+'px)'; }catch(_){}
+  octx.drawImage(tImg, 0, 0, tw, th);
+  try{ octx.filter='none'; }catch(_){}
+  // 2) Máscara radial para fundir bordes
+  if(blur>0){
+    var f=Math.min(55, blur*5);
+    var g=octx.createRadialGradient(tw/2, th/2, Math.min(tw,th)*0.2, tw/2, th/2, Math.max(tw,th)*0.7);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop((100-f)/100, 'rgba(0,0,0,1)');
+    g.addColorStop((100-f*0.55)/100, 'rgba(0,0,0,0.55)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    octx.globalCompositeOperation='destination-in'; octx.fillStyle=g; octx.fillRect(0,0,tw,th);
+    octx.globalCompositeOperation='source-over';
+  }
+  ctx.save(); ctx.globalAlpha=op; ctx.translate(tx+tw/2, ty+th/2); ctx.rotate(rot*Math.PI/180); ctx.globalCompositeOperation='multiply'; ctx.drawImage(off, -tw/2, -th/2, tw, th); ctx.restore();
+}
 document.getElementById('btnGuardar').addEventListener('click', function(){
   window._modoAntes=modo;
   if(modo==='ninguno'){ setStatus('Primero pon Foto o Cámara.'); return; }
@@ -89,10 +112,7 @@ document.getElementById('btnGuardar').addEventListener('click', function(){
     var tw=w*SCALE, th=tw*(tattooImg.naturalHeight/tattooImg.naturalWidth||1);
     var tx=cxPct*stage.width*SCALE - tw/2, ty=cyPct*stage.height*SCALE - th/2;
     var tImg=new Image(); tImg.onload=function(){
-      ctx.save(); ctx.globalAlpha=op; ctx.translate(tx+tw/2, ty+th/2); ctx.rotate(rot*Math.PI/180);
-      // Fundido manual: bordes suaves con sombra suave, sin IA
-      if(blur>0){ ctx.filter='blur('+(blur*0.4)+'px)'; }
-      ctx.globalCompositeOperation='multiply'; ctx.drawImage(tImg, -tw/2, -th/2, tw, th); ctx.restore(); ctx.filter='none';
+      dibujarTattooConFundido(ctx, tImg, tx, ty, tw, th);
       var url=c.toDataURL('image/jpeg',0.92); window._ultimaFoto=url; document.getElementById('previewImg').src=url; document.getElementById('preview').style.display='flex'; try{ document.getElementById('rFundidoPreview').value=blur; document.getElementById('vFundidoPreview').textContent=blur; document.getElementById('rOpPreview').value=Math.round(op*100); document.getElementById('vOpPreview').textContent=Math.round(op*100)+'%'; }catch(_){} setStatus('Foto tomada — así como la ves, así queda. Cámara apagada.');
       try{ if(stream){ stream.getTracks().forEach(function(t){t.stop();}); } }catch(_){} try{video.pause();}catch(_){} video.style.display='none'; if(window._modoAntes==='camara'){ modo='ninguno'; } document.getElementById('btnCam').textContent='🎥 Cámara en vivo';
     }; tImg.src=TATS[cur];
@@ -115,9 +135,9 @@ function reDibujarPreview(){
   var stage=document.getElementById('stage').getBoundingClientRect(); var SCALE=2; var cw=Math.round(stage.width*SCALE), ch=Math.round(stage.height*SCALE);
   var c=document.createElement('canvas'); c.width=cw; c.height=ch; var ctx=c.getContext('2d'); ctx.drawImage(window._ultimaFondo, 0, 0, cw, ch);
   var cxPct2=parseFloat(tattoo.style.left||'50')/100, cyPct2=parseFloat(tattoo.style.top||'50')/100; var tw=w*SCALE, th=tw*(tattooImg.naturalHeight/tattooImg.naturalWidth||1); var tx=cxPct2*stage.width*SCALE - tw/2, ty=cyPct2*stage.height*SCALE - th/2;
-  var tImg=new Image(); tImg.onload=function(){ ctx.save(); ctx.globalAlpha=op; ctx.translate(tx+tw/2, ty+th/2); ctx.rotate(rot*Math.PI/180); if(blur>0){ ctx.filter='blur('+(blur*0.4)+'px)'; } ctx.globalCompositeOperation='multiply'; ctx.drawImage(tImg, -tw/2, -th/2, tw, th); ctx.restore(); ctx.filter='none'; var url=c.toDataURL('image/jpeg',0.92); window._ultimaFoto=url; document.getElementById('previewImg').src=url; }; tImg.src=TATS[cur];
+  var tImg=new Image(); tImg.onload=function(){ dibujarTattooConFundido(ctx, tImg, tx, ty, tw, th); var url=c.toDataURL('image/jpeg',0.92); window._ultimaFoto=url; document.getElementById('previewImg').src=url; }; tImg.src=TATS[cur];
 }
 document.getElementById('rFundidoPreview').addEventListener('input', function(e){ blur=+e.target.value; document.getElementById('vFundidoPreview').textContent=blur; document.getElementById('vBlur').textContent=blur; reDibujarPreview(); });
 document.getElementById('rOpPreview').addEventListener('input', function(e){ op=+e.target.value/100; document.getElementById('vOpPreview').textContent=e.target.value+'%'; document.getElementById('vOp').textContent=e.target.value+'%'; document.getElementById('rOp').value=e.target.value; reDibujarPreview(); });
 document.getElementById('btnCerrarPreview').addEventListener('click', function(){ document.getElementById('preview').style.display='none'; }); document.getElementById('btnDescargar').addEventListener('click', async function(){ var url=window._ultimaFoto; try{ var blob=await (await fetch(url)).blob(); var file=new File([blob], 'tattoo-'+cur+'.jpg', {type:'image/jpeg'}); if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Mi tattoo'}); setStatus('Compartido / guardado.'); return; } }catch(_){} var w=window.open(); if(w){ w.document.write('<img src="'+url+'" style="width:100%">'); } else { var a=document.createElement('a'); a.href=url; a.download='tattoo-'+cur+'.jpg'; a.click(); } setStatus('Foto abierta — déjala presionada y dale Guardar en Fotos.'); });
-</script><div id="debugID" style="text-align:center;font-size:9px;color:#666;padding:4px">ID AR-V19-9919 • hash b387a223 • BF-20 / BF175 / BM-07 / C-14</div></body></html>
+</script></body></html>
